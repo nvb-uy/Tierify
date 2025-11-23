@@ -4,6 +4,7 @@ import com.google.common.collect.Multimap;
 import com.google.gson.annotations.SerializedName;
 
 import elocindev.tierify.Tierify;
+import elocindev.tierify.api.UnifiedSlot;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.attribute.EntityAttribute;
 import net.minecraft.entity.attribute.EntityAttributeModifier;
@@ -28,23 +29,23 @@ public class AttributeTemplate {
     private final EntityAttributeModifier entityAttributeModifier;
 
     @SerializedName("required_equipment_slots")
-    private final EquipmentSlot[] requiredEquipmentSlots;
+    private final String[] requiredEquipmentSlots;
 
     @SerializedName("optional_equipment_slots")
-    private final EquipmentSlot[] optionalEquipmentSlots;
+    private final String[] optionalEquipmentSlots;
 
-    public AttributeTemplate(String attributeTypeID, EntityAttributeModifier entityAttributeModifier, EquipmentSlot[] requiredEquipmentSlots, EquipmentSlot[] optionalEquipmentSlots) {
+    public AttributeTemplate(String attributeTypeID, EntityAttributeModifier entityAttributeModifier, String[] requiredEquipmentSlots, String[] optionalEquipmentSlots) {
         this.attributeTypeID = attributeTypeID;
         this.entityAttributeModifier = entityAttributeModifier;
         this.requiredEquipmentSlots = requiredEquipmentSlots;
         this.optionalEquipmentSlots = optionalEquipmentSlots;
     }
 
-    public EquipmentSlot[] getRequiredEquipmentSlots() {
+    public String[] getRequiredEquipmentSlots() {
         return requiredEquipmentSlots;
     }
 
-    public EquipmentSlot[] getOptionalEquipmentSlots() {
+    public String[] getOptionalEquipmentSlots() {
         return optionalEquipmentSlots;
     }
 
@@ -62,11 +63,15 @@ public class AttributeTemplate {
      * Note that this method assumes the given {@link Multimap} is mutable.
      *
      * @param multimap map to add {@link AttributeTemplate}
-     * @param slot
+     * @param slot the unified slot (supports both vanilla and Accessories slots)
      */
-    public void realize(Multimap<EntityAttribute, EntityAttributeModifier> multimap, EquipmentSlot slot) {
-        EntityAttributeModifier cloneModifier = new EntityAttributeModifier(Tierify.MODIFIERS[slot.getArmorStandSlotId()], entityAttributeModifier.getName() + "_" + slot.getName(),
-                entityAttributeModifier.getValue(), entityAttributeModifier.getOperation());
+    public void realize(Multimap<EntityAttribute, EntityAttributeModifier> multimap, UnifiedSlot slot) {
+        EntityAttributeModifier cloneModifier = new EntityAttributeModifier(
+                slot.getUUID(), 
+                entityAttributeModifier.getName() + "_" + slot.getSlotName(),
+                entityAttributeModifier.getValue(), 
+                entityAttributeModifier.getOperation()
+        );
 
         EntityAttribute key = Registries.ATTRIBUTE.get(new Identifier(attributeTypeID));
         if (key == null) {

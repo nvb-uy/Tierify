@@ -1,5 +1,5 @@
 plugins {
-	id 'fabric-loom' version '1.3-SNAPSHOT'
+	id 'fabric-loom' version "${loom_version}"
 	id 'maven-publish'
 }
 
@@ -74,6 +74,10 @@ dependencies {
 	modCompileOnly ("curse.maven:easy-anvils-682567:4556543"),{
     	exclude(group: "net.fabricmc.fabric-api")
   	}
+	// Accessories
+	modCompileOnly ("maven.modrinth:accessories:1.0.0-beta.48+1.20.1"), {
+		exclude(group: "net.fabricmc.fabric-api")
+	}
 	// Additional Entity Attributes
 	// modImplementation include ("com.github.DaFuqs:AdditionalEntityAttributes:d0cd35d"), {
 	// 	exclude(group: "net.fabricmc.fabric-api")

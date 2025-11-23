@@ -5,6 +5,61 @@ All notable changes to Tierify will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2025-11-23
+
+### Added
+- **Accessories Support**: Tierify now supports custom accessory slots from the Accessories mod
+  - Apply tiered attributes to items worn in rings, necklaces, and other accessory slots
+  - Full backwards compatibility - works without Accessories installed
+  - JSON configs now support string-based slot identifiers for both vanilla and accessory slots
+  - Accessories is an optional dependency - gracefully degrades when not present
+- **UnifiedSlot System**: New unified slot wrapper for handling both vanilla and Accessories slots
+  - Supports vanilla slots: `mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`
+  - Supports Accessories slots with `accessories:` prefix (e.g., `"accessories:ring"`)
+  - Generates consistent UUIDs for attribute modifiers across all slot types
+- **AccessoriesCompat Integration**: Optional integration layer for Accessories mod
+  - Runtime detection ensures safe loading when Accessories is not present
+  - Separate compatibility class avoids compile-time dependencies
+
+### Changed
+- **Slot System Refactored**: Migrated from EquipmentSlot enum to string-based identifiers
+  - `AttributeTemplate` now uses `String[]` for slot definitions instead of `EquipmentSlot[]`
+  - JSON configs accept slot names as strings (e.g., `"mainhand"` instead of enum values)
+  - Improved flexibility for supporting dynamic slot types
+- **Enhanced JSON Format**: Extended attribute configuration format
+  - `required_equipment_slots` and `optional_equipment_slots` now accept string arrays
+  - Example: `["mainhand", "offhand", "accessories:ring"]`
+  - Backwards compatible with existing numeric/enum-based configs
+- **Improved Slot Validation**: Enhanced logic for validating slot assignments
+  - UnifiedSlot provides consistent UUID generation across vanilla and Accessories slots
+  - Runtime checks ensure accessories slots are only created when mod is loaded
+
+### Technical
+- Added `elocindev.tierify.api.UnifiedSlot` wrapper class
+- Added `elocindev.tierify.compat.AccessoriesCompat` integration class
+  - Implements `AdjustAttributeModifierCallback` for Accessories attribute injection
+  - Uses reflection to bridge Yarn (Fabric) and intermediary (Accessories) mappings
+  - Automatically strips "accessories:" prefix from slot names for matching
+- Updated `draylar.tiered.api.AttributeTemplate.realize()` to accept UnifiedSlot
+- Updated `Tierify.onInitialize()` to initialize Accessories integration
+- Removed EquipmentSlot serializer/deserializer from GSON configuration
+- Updated Gradle to 8.11 and Fabric Loom to 1.9-SNAPSHOT
+- Accessories tooltips automatically render tiered attributes without additional code
+
+### Migration Guide for Pack Developers
+- Existing JSON configs continue to work without changes
+- To add accessory slot support, use format: `"required_equipment_slots": ["mainhand", "accessories:ring"]`
+- Valid vanilla slots: `mainhand`, `offhand`, `head`, `chest`, `legs`, `feet`
+- Valid accessory slots depend on installed data packs (common: `ring`, `necklace`, `belt`, `charm`, etc.)
+- Unknown slot types are safely ignored with debug log messages
+- Accessories mod is optional - attributes work normally in vanilla slots without it
+
+### Notes
+- Requires Fabric Loom 1.9-SNAPSHOT and Gradle 8.11+ for development
+- Tested with Minecraft 1.20.1, Fabric Loader 0.15.11
+- Accessories integration prepared for version 1.0.0-beta.48+1.20.1
+- No changes required for existing attribute configurations
+
 ## [1.3.0/1] - 2025-11-20
 
 ### Added

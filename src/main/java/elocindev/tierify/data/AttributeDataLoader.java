@@ -26,9 +26,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class AttributeDataLoader extends JsonDataLoader implements SimpleSynchronousResourceReloadListener {
-    public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().registerTypeAdapter(EntityAttributeModifier.class, new EntityAttributeModifierDeserializer())
-            .registerTypeAdapter(EntityAttributeModifier.class, new EntityAttributeModifierSerializer()).registerTypeAdapter(EquipmentSlot.class, new EquipmentSlotSerializer())
-            .registerTypeAdapter(EquipmentSlot.class, new EquipmentSlotDeserializer()).registerTypeHierarchyAdapter(Style.class, new Style.Serializer()).create();
+    public static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping()
+            .registerTypeAdapter(EntityAttributeModifier.class, new EntityAttributeModifierDeserializer())
+            .registerTypeAdapter(EntityAttributeModifier.class, new EntityAttributeModifierSerializer())
+            .registerTypeHierarchyAdapter(Style.class, new Style.Serializer())
+            .create();
 
     private static final String PARSING_ERROR_MESSAGE = "Parsing error loading recipe {}";
     private static final String LOADED_RECIPES_MESSAGE = "Loaded {} recipes";

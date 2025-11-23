@@ -37,7 +37,9 @@ import org.apache.logging.log4j.Logger;
 
 import draylar.tiered.api.*;
 import elocindev.necronomicon.api.config.v1.NecConfigAPI;
+import elocindev.tierify.api.UnifiedSlot;
 import elocindev.tierify.command.CommandInit;
+import elocindev.tierify.compat.AccessoriesCompat;
 import elocindev.tierify.config.ClientConfig;
 import elocindev.tierify.config.CommonConfig;
 import elocindev.tierify.Tierify;
@@ -122,6 +124,9 @@ public class Tierify implements ModInitializer {
 
         TieredServerPacket.init();
         
+        // Initialize Accessories integration if available
+        AccessoriesCompat.init();
+        
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             // TODO: Add config stuff for the plate in the tooltip
             // setupModifierLabel();
@@ -151,22 +156,31 @@ public class Tierify implements ModInitializer {
                 if (!itemStack.hasNbt() || !itemStack.getNbt().contains("AttributeModifiers", 9)) {
                     PotentialAttribute potentialAttribute = Tierify.ATTRIBUTE_DATA_LOADER.getItemAttributes().get(tier);
                     if (potentialAttribute != null) {
+                        UnifiedSlot unifiedSlot = new UnifiedSlot(slot);
+                        
                         potentialAttribute.getAttributes().forEach(template -> {
                             // get required equipment slots
                             if (template.getRequiredEquipmentSlots() != null) {
-                                List<EquipmentSlot> requiredEquipmentSlots = new ArrayList<>(Arrays.asList(template.getRequiredEquipmentSlots()));
-
-                                if (requiredEquipmentSlots.contains(slot))
-                                    template.realize(modifiers, slot);
+                                // Check if this vanilla slot matches any required slots (case-insensitive)
+                                for (String requiredSlotString : template.getRequiredEquipmentSlots()) {
+                                    UnifiedSlot requiredSlot = UnifiedSlot.fromString(requiredSlotString);
+                                    if (requiredSlot != null && requiredSlot.getSlotName().equalsIgnoreCase(slot.getName())) {
+                                        template.realize(modifiers, unifiedSlot);
+                                        break;
+                                    }
+                                }
                             }
 
                             // get optional equipment slots
                             if (template.getOptionalEquipmentSlots() != null) {
-                                List<EquipmentSlot> optionalEquipmentSlots = new ArrayList<>(Arrays.asList(template.getOptionalEquipmentSlots()));
-
                                 // optional equipment slots are valid ONLY IF the equipment slot is valid for the thing
-                                if (optionalEquipmentSlots.contains(slot) && Tierify.isPreferredEquipmentSlot(itemStack, slot)) {
-                                    template.realize(modifiers, slot);
+                                for (String optionalSlotString : template.getOptionalEquipmentSlots()) {
+                                    UnifiedSlot optionalSlot = UnifiedSlot.fromString(optionalSlotString);
+                                    if (optionalSlot != null && optionalSlot.getSlotName().equalsIgnoreCase(slot.getName()) 
+                                            && Tierify.isPreferredEquipmentSlot(itemStack, slot)) {
+                                        template.realize(modifiers, unifiedSlot);
+                                        break;
+                                    }
                                 }
                             }
                         });

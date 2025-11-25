@@ -37,7 +37,9 @@ import org.apache.logging.log4j.Logger;
 
 import draylar.tiered.api.*;
 import elocindev.necronomicon.api.config.v1.NecConfigAPI;
+import elocindev.tierify.api.UnifiedSlot;
 import elocindev.tierify.command.CommandInit;
+import elocindev.tierify.compat.AccessoriesCompat;
 import elocindev.tierify.config.ClientConfig;
 import elocindev.tierify.config.CommonConfig;
 import elocindev.tierify.Tierify;
@@ -68,6 +70,14 @@ public class Tierify implements ModInitializer {
      * data/tiered/reforge_item
      */
     public static final ReforgeDataLoader REFORGE_DATA_LOADER = new ReforgeDataLoader();
+    
+    /**
+     * Verifier Mapping Loader instance which handles loading verifier mapping .json files from "data/modid/verifier_mappings".
+     * <p>
+     * This allows datapacks to extend existing verifiers (like "c:swords") to also match additional tags or item IDs
+     * without modifying the base attribute files.
+     */
+    public static final elocindev.tierify.data.VerifierMappingLoader VERIFIER_MAPPING_LOADER = new elocindev.tierify.data.VerifierMappingLoader();
 
     public static ScreenHandlerType<ReforgeScreenHandler> REFORGE_SCREEN_HANDLER_TYPE;
 
@@ -107,11 +117,15 @@ public class Tierify implements ModInitializer {
         SoundRegistry.registerSounds();
         ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(Tierify.ATTRIBUTE_DATA_LOADER);
         ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(Tierify.REFORGE_DATA_LOADER);
+        ResourceManagerHelper.get(ResourceType.SERVER_DATA).registerReloadListener(Tierify.VERIFIER_MAPPING_LOADER);
 
         REFORGE_SCREEN_HANDLER_TYPE = Registry.register(Registries.SCREEN_HANDLER, "tiered:reforge",
                 new ScreenHandlerType<>((syncId, inventory) -> new ReforgeScreenHandler(syncId, inventory, ScreenHandlerContext.EMPTY), FeatureFlags.VANILLA_FEATURES));
 
         TieredServerPacket.init();
+        
+        // Initialize Accessories integration if available
+        AccessoriesCompat.init();
         
         if (FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT) {
             // TODO: Add config stuff for the plate in the tooltip
@@ -142,22 +156,31 @@ public class Tierify implements ModInitializer {
                 if (!itemStack.hasNbt() || !itemStack.getNbt().contains("AttributeModifiers", 9)) {
                     PotentialAttribute potentialAttribute = Tierify.ATTRIBUTE_DATA_LOADER.getItemAttributes().get(tier);
                     if (potentialAttribute != null) {
+                        UnifiedSlot unifiedSlot = new UnifiedSlot(slot);
+                        
                         potentialAttribute.getAttributes().forEach(template -> {
                             // get required equipment slots
                             if (template.getRequiredEquipmentSlots() != null) {
-                                List<EquipmentSlot> requiredEquipmentSlots = new ArrayList<>(Arrays.asList(template.getRequiredEquipmentSlots()));
-
-                                if (requiredEquipmentSlots.contains(slot))
-                                    template.realize(modifiers, slot);
+                                // Check if this vanilla slot matches any required slots (case-insensitive)
+                                for (String requiredSlotString : template.getRequiredEquipmentSlots()) {
+                                    UnifiedSlot requiredSlot = UnifiedSlot.fromString(requiredSlotString);
+                                    if (requiredSlot != null && requiredSlot.getSlotName().equalsIgnoreCase(slot.getName())) {
+                                        template.realize(modifiers, unifiedSlot);
+                                        break;
+                                    }
+                                }
                             }
 
                             // get optional equipment slots
                             if (template.getOptionalEquipmentSlots() != null) {
-                                List<EquipmentSlot> optionalEquipmentSlots = new ArrayList<>(Arrays.asList(template.getOptionalEquipmentSlots()));
-
                                 // optional equipment slots are valid ONLY IF the equipment slot is valid for the thing
-                                if (optionalEquipmentSlots.contains(slot) && Tierify.isPreferredEquipmentSlot(itemStack, slot)) {
-                                    template.realize(modifiers, slot);
+                                for (String optionalSlotString : template.getOptionalEquipmentSlots()) {
+                                    UnifiedSlot optionalSlot = UnifiedSlot.fromString(optionalSlotString);
+                                    if (optionalSlot != null && optionalSlot.getSlotName().equalsIgnoreCase(slot.getName()) 
+                                            && Tierify.isPreferredEquipmentSlot(itemStack, slot)) {
+                                        template.realize(modifiers, unifiedSlot);
+                                        break;
+                                    }
                                 }
                             }
                         });

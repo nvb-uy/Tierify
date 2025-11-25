@@ -41,5 +41,8 @@
     "fabricloader": ">=${loader_version}",
     "cloth-config2": ">=${cloth_config_version}",
     "necronomicon": ">=1.4.2"
+  },
+  "suggests": {
+    "accessories": ">=1.0.0-beta.48"
   }
 }

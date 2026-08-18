@@ -2,6 +2,7 @@ package elocindev.tierify.util;
 
 import java.util.List;
 
+import elocindev.tierify.compat.BotaniaCompat;
 import org.joml.Vector2ic;
 
 import draylar.tiered.api.BorderTemplate;
@@ -70,6 +71,7 @@ public class TieredTooltip {
         Vector2ic vector2ic = positioner.getPosition(context.getScaledWindowWidth(), context.getScaledWindowHeight(), x, y, l, m);
         int n = vector2ic.x();
         int o = vector2ic.y();
+        BotaniaCompat.tryApplyContext(components, n, o, l);
         context.getMatrices().push();
 
         int backgroundColor = borderTemplate.getBackgroundGradient();

@@ -9,6 +9,8 @@ import net.libz.registry.TabRegistry;
 import net.minecraft.client.gui.screen.ingame.AnvilScreen;
 import net.minecraft.client.gui.screen.ingame.HandledScreens;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.resource.ResourceType;
 import net.minecraft.text.Text;
@@ -28,6 +30,7 @@ import elocindev.tierify.screen.ReforgeScreenHandler;
 import elocindev.tierify.screen.client.ReforgeScreen;
 import elocindev.tierify.screen.client.widget.AnvilTab;
 import elocindev.tierify.screen.client.widget.ReforgeTab;
+import org.jetbrains.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public class TierifyClient implements ClientModInitializer {
@@ -91,5 +94,21 @@ public class TierifyClient implements ClientModInitializer {
                 }
             });
         });
+    }
+
+    public static @Nullable BorderTemplate getTemplate(ItemStack stack) {
+        if (!Tierify.CLIENT_CONFIG.tieredTooltip) return null;
+
+        NbtCompound nbt = stack.getNbt();
+        if (nbt == null || !nbt.contains("Tiered")) return null;
+
+        String tierId = nbt.getCompound("Tiered").asString();
+        for (BorderTemplate template : TierifyClient.BORDER_TEMPLATES) {
+            if (template.containsDecider(tierId) || template.containsStack(stack)) {
+                return template;
+            }
+        }
+
+        return null;
     }
 }

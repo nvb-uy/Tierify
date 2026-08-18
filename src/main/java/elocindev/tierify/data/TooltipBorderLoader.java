@@ -29,6 +29,7 @@ public class TooltipBorderLoader implements SimpleSynchronousResourceReloadListe
 
     @Override
     public void reload(ResourceManager resourceManager) {
+        TierifyClient.BORDER_TEMPLATES.clear();
 
         resourceManager.findResources("tooltips", id -> id.getPath().endsWith(".json")).forEach((id, resourceRef) -> {
             try {

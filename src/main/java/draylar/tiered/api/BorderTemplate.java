@@ -1,7 +1,6 @@
 package draylar.tiered.api;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Identifier;
@@ -14,8 +13,8 @@ public class BorderTemplate {
     private final int startGradient;
     private final int endGradient;
     private final int backgroundGradient;
-    private final List<String> decider;
-    private List<ItemStack> stacks = new ArrayList<ItemStack>();
+    private final Set<String> decider;
+    private final Set<ItemStack> stacks = Collections.newSetFromMap(new WeakHashMap<>());
 
     public BorderTemplate(int index, String texture, int startGradient, int endGradient, int backgroundGradient, List<String> decider) {
         this.index = index;
@@ -24,8 +23,7 @@ public class BorderTemplate {
         this.startGradient = startGradient;
         this.endGradient = endGradient;
         this.backgroundGradient = backgroundGradient;
-        this.decider = new ArrayList<String>();
-        this.decider.addAll(decider);
+        this.decider = Set.copyOf(decider);
     }
 
     public int getIndex() {
@@ -53,18 +51,15 @@ public class BorderTemplate {
     }
 
     public List<String> getDecider() {
-        return this.decider;
+        return new ArrayList<>(this.decider);
     }
 
     public boolean containsDecider(String string) {
-        if (this.decider.contains(string))
-            return true;
-        return false;
+        return this.decider.contains(string);
     }
 
     public void addStack(ItemStack itemStack) {
-        if (!this.stacks.contains(itemStack))
-            this.stacks.add(itemStack);
+        this.stacks.add(itemStack);
     }
 
     public boolean containsStack(ItemStack itemStack) {
